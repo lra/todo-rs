@@ -161,13 +161,108 @@ button {
   color: var(--danger);
 }
 
-.empty,
-.remaining {
+.empty {
   margin: 1.5rem 0 0;
   color: var(--muted);
 }
 
-.remaining {
+/* The progress bar and the count of todos left, under the list. */
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-top: 0.75rem;
+}
+
+.progress {
+  flex: 1;
+  height: 0.375rem;
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.remaining {
+  margin: 0;
+  color: var(--muted);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Animations between pages. Every action is a form that loads the page again, so
+ * the browser animates from the old page to the new one with a cross-document
+ * view transition: a new todo slides in, a deleted todo slides out, the todos
+ * after it move up or down, and the progress bar grows or shrinks. Browsers
+ * without view transitions, and people who ask for reduced motion, get a plain
+ * page load.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* Each todo has its own `view-transition-name`, set in `src/app.rs`. */
+.todo {
+  view-transition-class: todo;
+}
+
+.todos {
+  view-transition-name: todo-list;
+}
+
+.summary {
+  view-transition-name: summary;
+}
+
+.progress-fill {
+  view-transition-name: progress-fill;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * By default a snapshot keeps its aspect ratio, so a box that only gets taller or
+ * wider would also grow in the other direction. Stretch these to fill their box.
+ */
+::view-transition-old(todo-list),
+::view-transition-new(todo-list),
+::view-transition-old(progress-fill),
+::view-transition-new(progress-fill) {
+  height: 100%;
+}
+
+/* A todo that is only on the new page was just added. */
+::view-transition-new(*.todo):only-child {
+  animation: todo-enter 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* A todo that is only on the old page was just deleted. */
+::view-transition-old(*.todo):only-child {
+  animation: todo-leave 0.2s ease-in forwards;
+}
+
+@keyframes todo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+
+@keyframes todo-leave {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
 }

@@ -2,7 +2,9 @@
 
 A basic todo web app written in Rust with [Topcoat](https://github.com/tokio-rs/topcoat). Todos are stored in a local SQLite database through the [Toasty](https://github.com/tokio-rs/toasty) ORM.
 
-You can add a todo, mark it as done or not done, and delete it. The page is rendered on the server and every action is a plain HTML form, so the app works without JavaScript.
+You can add a todo, mark it as done or not done, and delete it. A progress bar under the list shows how much is done. The page is rendered on the server and every action is a plain HTML form, so the app works without JavaScript.
+
+In browsers that support cross-document view transitions, each change is animated: a new todo slides in, a deleted todo slides out, the other todos move into place, and the progress bar grows or shrinks. The animations come from CSS alone, and they are off for people who ask their system for reduced motion.
 
 ## Development
 

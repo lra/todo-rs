@@ -39,6 +39,9 @@ async fn root(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
 async fn home(cx: &Cx) -> Result<impl View> {
     let todos = Todo::list(cx).await?;
     let remaining = todos.iter().filter(|todo| !todo.done).count();
+    // The progress bar only shows when there are todos; `max(1)` keeps the empty
+    // list from dividing by zero.
+    let done_percent = (todos.len() - remaining) * 100 / todos.len().max(1);
 
     Ok(view! {
         <main>
@@ -64,14 +67,24 @@ async fn home(cx: &Cx) -> Result<impl View> {
                         todo_item(todo: todo)
                     }
                 </ul>
-                <p class="remaining">
-                    (remaining)
-                    if remaining == 1 {
-                        " item left"
-                    } else {
-                        " items left"
-                    }
-                </p>
+                <div class="summary">
+                    // The text below says the same thing, so screen readers skip the bar.
+                    <div class="progress" aria-hidden="true">
+                        <div class="progress-fill" style=(format!("width: {done_percent}%"))></div>
+                    </div>
+                    <p class="remaining">
+                        if remaining == 0 {
+                            "All done!"
+                        } else {
+                            (remaining)
+                            if remaining == 1 {
+                                " item left"
+                            } else {
+                                " items left"
+                            }
+                        }
+                    </p>
+                </div>
             }
         </main>
     })
@@ -79,10 +92,17 @@ async fn home(cx: &Cx) -> Result<impl View> {
 
 /// One row of the list: a button that marks the todo as done or not done, its
 /// title, and a button that deletes it.
+///
+/// The row's view transition name is unique to the todo, so after each change the
+/// browser can match the row on the old page with the same row on the new page and
+/// animate it into place. See `styles.css`.
 #[component]
 async fn todo_item(cx: &Cx, todo: &Todo) -> Result<impl View> {
     Ok(view! {
-        <li class=(class!("todo", "done" if todo.done))>
+        <li
+            class=(class!("todo", "done" if todo.done))
+            style=(format!("view-transition-name: todo-{}", todo.id))
+        >
             <form method="post" action=(href!(todos::id::toggle, todos::id: todo.id))>
                 <button
                     type="submit"
