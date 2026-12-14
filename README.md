@@ -6,10 +6,10 @@ You can add a todo, mark it as done or not done, and delete it. The page is rend
 
 ## Development
 
-Install the Topcoat CLI:
+Install the tools pinned in `mise.toml` (Rust, the Topcoat CLI, and flyctl) with [mise](https://mise.jdx.dev):
 
 ```sh
-cargo install topcoat-cli
+mise install
 ```
 
 Create the database tables by applying the migrations in `toasty/`:
@@ -18,7 +18,7 @@ Create the database tables by applying the migrations in `toasty/`:
 cargo run -- toasty migration apply
 ```
 
-The database is stored in `data.db`. After changing a model, generate a new migration and apply it:
+The database is stored in `data.db`. Set `DATABASE_URL` to use another file, for example `DATABASE_URL=sqlite:/path/to/todos.db`. After changing a model, generate a new migration and apply it:
 
 ```sh
 cargo run -- toasty migration generate --name <description>
@@ -39,6 +39,21 @@ To run without the dev server, bundle the assets next to the binary first:
 topcoat asset bundle
 cargo run
 ```
+
+## Deployment
+
+The app runs on [Fly.io](https://fly.io), configured in `fly.toml`. The `Dockerfile` builds the binary and its asset bundle with the tools from `mise.toml`. When the container starts, it applies pending migrations and then starts the server.
+
+The database is a SQLite file on a Fly volume mounted at `/data`, so it survives deploys. A volume belongs to one machine, so the app must run on exactly one machine. The machine stops when idle and starts again on the next request.
+
+Log in once, then deploy:
+
+```sh
+fly auth login
+fly deploy
+```
+
+`fly deploy` creates the `data` volume on the first deploy. To create the app from scratch under another name, change `app` in `fly.toml`, then run `fly apps create <name>` and `fly deploy --ha=false`.
 
 ## Routes
 
@@ -61,6 +76,8 @@ Each `POST` redirects back to `/`, so reloading the page does not submit the for
 | `src/db.rs` | The database connection. |
 | `styles.css` | The stylesheet, served through Topcoat's asset bundle. |
 | `toasty/` | The database migrations. |
+| `mise.toml` | The tool versions, used locally and by the `Dockerfile`. |
+| `Dockerfile`, `fly.toml` | The container image and the Fly.io configuration. |
 
 Pages in `app` use features. A feature never imports from `app`.
 
