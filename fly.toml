@@ -1,0 +1,31 @@
+app = "todo-rs"
+primary_region = "fra"
+
+[build]
+
+[env]
+  # The SQLite database lives on the volume mounted below, so it survives deploys.
+  DATABASE_URL = "sqlite:/data/data.db"
+
+# SQLite on a volume means one machine: do not scale this app past a single machine.
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

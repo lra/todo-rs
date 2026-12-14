@@ -1,0 +1,4 @@
+[tools]
+rust = "1.100.1"
+"cargo:topcoat-cli" = "0.12.1"
+flyctl = "0.5.33"
